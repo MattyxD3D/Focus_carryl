@@ -1,17 +1,16 @@
 <script setup>
-import { computed } from 'vue'
 import { store } from '../store/localStorageStore'
 
+// A fresh component instance mounts per visit, so reading once is correct.
+// sessions is a plain array (not reactive), so derive aggregates as plain values.
 const sessions = store.listSessions()
 
-const totalMinutes = computed(() =>
-  Math.round(sessions.reduce((sum, s) => sum + (s.durationMs || 0), 0) / 60000)
+const totalMinutes = Math.round(
+  sessions.reduce((sum, s) => sum + (s.durationMs || 0), 0) / 60000
 )
-const avgCompletion = computed(() =>
-  sessions.length
-    ? Math.round(sessions.reduce((sum, s) => sum + s.completionPct, 0) / sessions.length)
-    : 0
-)
+const avgCompletion = sessions.length
+  ? Math.round(sessions.reduce((sum, s) => sum + s.completionPct, 0) / sessions.length)
+  : 0
 
 function fmtDate(iso) {
   return new Date(iso).toLocaleString()
@@ -25,7 +24,7 @@ function fmtDuration(ms) {
 
 <template>
   <main class="history">
-    <a href="#/">← Back</a>
+    <router-link to="/">← Back</router-link>
     <h1>Session History</h1>
 
     <div class="aggregates">

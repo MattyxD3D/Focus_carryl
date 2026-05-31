@@ -32,7 +32,7 @@ function start() {
       <button data-test="start" :disabled="!text.trim()" @click="start">
         Start focus session
       </button>
-      <a href="#/history">View history</a>
+      <router-link to="/history">View history</router-link>
     </div>
   </main>
 </template>

@@ -10,6 +10,7 @@ import ControlBar from '../components/ControlBar.vue'
 
 const router = useRouter()
 const reader = useReader()
+let keyListenerActive = false
 
 function exit() {
   // Stop the clock before snapshotting so durationMs is clean.
@@ -40,10 +41,13 @@ onMounted(() => {
   }
   reader.load(sessionInput.text, sessionInput.wpm)
   window.addEventListener('keydown', onKey)
+  keyListenerActive = true
 })
 
 onUnmounted(() => {
-  window.removeEventListener('keydown', onKey)
+  if (keyListenerActive) {
+    window.removeEventListener('keydown', onKey)
+  }
 })
 </script>
 
