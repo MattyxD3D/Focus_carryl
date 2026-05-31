@@ -78,6 +78,55 @@ describe('useReader', () => {
     expect(rec.wpm).toBe(300)
     expect(typeof rec.id).toBe('string')
     expect(typeof rec.date).toBe('string')
-    expect(rec.durationMs).toBeGreaterThanOrEqual(0)
+    // Fake timers also control Date.now, so accrued active time is exact.
+    expect(rec.durationMs).toBe(400)
+  })
+
+  it('step jumps to a new position and keeps advancing while playing', () => {
+    const r = useReader()
+    r.load('one two three four', 300)
+    r.play()
+    r.step(2)
+    expect(r.currentWord.value).toBe('three')
+    vi.advanceTimersByTime(200)
+    expect(r.currentWord.value).toBe('four')
+  })
+
+  it('step clamps within bounds', () => {
+    const r = useReader()
+    r.load('one two three', 300)
+    r.step(-5)
+    expect(r.currentWord.value).toBe('one')
+    r.step(99)
+    expect(r.currentWord.value).toBe('three')
+  })
+
+  it('setWpm updates the words-per-minute', () => {
+    const r = useReader()
+    r.load('a b', 300)
+    r.setWpm(450)
+    expect(r.wpm.value).toBe(450)
+  })
+
+  it('buildSessionRecord does not stop in-progress playback', () => {
+    const r = useReader()
+    r.load('one two three', 300)
+    r.play()
+    vi.advanceTimersByTime(200) // -> 'two'
+    const rec = r.buildSessionRecord()
+    expect(rec.wordsRead).toBe(1)
+    expect(r.status.value).toBe('playing')
+    vi.advanceTimersByTime(200)
+    expect(r.currentWord.value).toBe('three') // still advancing
+  })
+
+  it('ignores a redundant play() while already playing', () => {
+    const r = useReader()
+    r.load('one two three', 300)
+    r.play()
+    vi.advanceTimersByTime(100)
+    r.play() // should be a no-op, not reschedule from scratch
+    vi.advanceTimersByTime(100)
+    expect(r.currentWord.value).toBe('two')
   })
 })

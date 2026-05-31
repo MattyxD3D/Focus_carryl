@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, computed, getCurrentScope, onScopeDispose } from 'vue'
 import { tokenize } from '../core/tokenizer'
 import { delayFor } from '../core/pacing'
 
@@ -35,6 +35,11 @@ export function useReader() {
     }
   }
 
+  // Active time including the in-progress segment, without mutating state.
+  function snapshotActiveMs() {
+    return activeMs + (lastResumeAt !== null ? Date.now() - lastResumeAt : 0)
+  }
+
   function finish() {
     clearTimer()
     accrueTime()
@@ -68,7 +73,13 @@ export function useReader() {
   }
 
   function play() {
-    if (tokens.value.length === 0 || status.value === 'finished') return
+    if (
+      tokens.value.length === 0 ||
+      status.value === 'finished' ||
+      status.value === 'playing'
+    ) {
+      return
+    }
     status.value = 'playing'
     lastResumeAt = Date.now()
     scheduleNext()
@@ -82,6 +93,7 @@ export function useReader() {
   }
 
   function restart() {
+    // Restart begins the session over, so the active-time clock is reset.
     clearTimer()
     index.value = 0
     status.value = 'idle'
@@ -90,10 +102,14 @@ export function useReader() {
   }
 
   function step(delta) {
+    accrueTime()
     clearTimer()
     const next = Math.min(Math.max(index.value + delta, 0), tokens.value.length - 1)
     index.value = next
-    if (status.value === 'playing') scheduleNext()
+    if (status.value === 'playing') {
+      lastResumeAt = Date.now()
+      scheduleNext()
+    }
   }
 
   function setWpm(value) {
@@ -101,16 +117,20 @@ export function useReader() {
   }
 
   function buildSessionRecord() {
-    accrueTime()
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       date: new Date().toISOString(),
       totalWords: tokens.value.length,
       wordsRead: wordsRead.value,
       completionPct: completionPct.value,
-      durationMs: activeMs,
+      durationMs: snapshotActiveMs(),
       wpm: wpm.value,
     }
+  }
+
+  // When used inside a component, ensure the timer never outlives it.
+  if (getCurrentScope()) {
+    onScopeDispose(clearTimer)
   }
 
   return {
