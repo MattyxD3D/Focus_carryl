@@ -126,7 +126,7 @@ the session / fullscreen.
 2. **ReaderView** — runs RSVP playback in fullscreen; accumulates active reading
    time.
 3. On finish or exit, a **session record** is saved via the store:
-   `{ id, date, wordCount, wordsRead, completionPct, durationMs, wpm }`.
+   `{ id, date, totalWords, wordsRead, completionPct, durationMs, wpm }`.
 4. **HistoryView** — lists past sessions plus simple aggregates: total focus time,
    session count, average completion %.
 5. **Settings** (default WPM, theme) are persisted separately from sessions.

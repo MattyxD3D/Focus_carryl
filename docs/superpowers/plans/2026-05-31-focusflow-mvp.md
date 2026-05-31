@@ -745,10 +745,11 @@ import ReaderDisplay from './ReaderDisplay.vue'
 
 describe('ReaderDisplay', () => {
   it('renders before/pivot/after spans for a word', () => {
+    // 'reading' len 7 -> orpIndex 2 -> pivot 'a'
     const wrapper = mount(ReaderDisplay, { props: { word: 'reading' } })
-    expect(wrapper.find('.orp-before').text()).toBe('rea')
-    expect(wrapper.find('.orp-pivot').text()).toBe('d')
-    expect(wrapper.find('.orp-after').text()).toBe('ing')
+    expect(wrapper.find('.orp-before').text()).toBe('re')
+    expect(wrapper.find('.orp-pivot').text()).toBe('a')
+    expect(wrapper.find('.orp-after').text()).toBe('ding')
   })
 
   it('renders empty spans when word is empty', () => {
