@@ -1,14 +1,15 @@
 :root {
-  --bg: #ffffff;
-  --fg: #1a1a1a;
-  --bar-bg: #dddddd;
-  --guide-color: #999999;
-}
-:root[data-theme='dark'] {
+  /* Dark is the default theme, so it is the CSS baseline too (no load flash). */
   --bg: #0f0f12;
   --fg: #e8e8e8;
   --bar-bg: #2a2a2e;
   --guide-color: #555555;
+}
+:root[data-theme='light'] {
+  --bg: #ffffff;
+  --fg: #1a1a1a;
+  --bar-bg: #dddddd;
+  --guide-color: #999999;
 }
 * {
   box-sizing: border-box;

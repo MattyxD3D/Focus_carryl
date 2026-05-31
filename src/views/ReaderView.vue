@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useReader } from '../composables/useReader'
 import { sessionInput } from '../store/sessionInput'
@@ -7,17 +7,31 @@ import { store } from '../store/localStorageStore'
 import ReaderDisplay from '../components/ReaderDisplay.vue'
 import ProgressBar from '../components/ProgressBar.vue'
 import ControlBar from '../components/ControlBar.vue'
+import SpeedSelector from '../components/SpeedSelector.vue'
 
 const router = useRouter()
 const reader = useReader()
 let keyListenerActive = false
+let saved = false
+
+function saveOnce() {
+  if (saved || reader.totalWords.value === 0) return
+  store.saveSession(reader.buildSessionRecord())
+  saved = true
+}
+
+// Persist the session as soon as it finishes, so closing the tab doesn't lose it.
+watch(
+  () => reader.status.value,
+  (status) => {
+    if (status === 'finished') saveOnce()
+  }
+)
 
 function exit() {
   // Stop the clock before snapshotting so durationMs is clean.
   reader.pause()
-  if (reader.totalWords.value > 0) {
-    store.saveSession(reader.buildSessionRecord())
-  }
+  saveOnce()
   router.push({ name: 'home' })
 }
 
@@ -61,6 +75,7 @@ onUnmounted(() => {
 
     <div class="bottom">
       <ProgressBar :percent="reader.completionPct.value" />
+      <SpeedSelector :wpm="reader.wpm.value" @update:wpm="reader.setWpm($event)" />
       <ControlBar
         :status="reader.status.value"
         @play="reader.play()"

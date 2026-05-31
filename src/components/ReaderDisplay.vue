@@ -31,6 +31,8 @@ const parts = computed(() => splitWord(props.word))
   flex-direction: column;
   align-items: center;
   width: 100%;
+  /* Keep the pivot in a comfortable reading zone on very wide screens. */
+  max-width: min(800px, 90vw);
 }
 .word-row {
   display: flex;
