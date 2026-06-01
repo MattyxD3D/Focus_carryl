@@ -1,74 +1,93 @@
 <script setup>
+import { useRouter } from 'vue-router'
 import { store } from '../store/localStorageStore'
+import AppIcon from '../components/AppIcon.vue'
+
+const router = useRouter()
 
 // A fresh component instance mounts per visit, so reading once is correct.
 // sessions is a plain array (not reactive), so derive aggregates as plain values.
 const sessions = store.listSessions()
 
-const totalMinutes = Math.round(
-  sessions.reduce((sum, s) => sum + (s.durationMs || 0), 0) / 60000
-)
-const avgCompletion = sessions.length
-  ? Math.round(sessions.reduce((sum, s) => sum + s.completionPct, 0) / sessions.length)
+const totalWords = sessions.reduce((sum, s) => sum + (s.wordsRead || 0), 0)
+const avgWpm = sessions.length
+  ? Math.round(sessions.reduce((sum, s) => sum + (s.wpm || 0), 0) / sessions.length)
   : 0
 
 function fmtDate(iso) {
-  return new Date(iso).toLocaleString()
+  const d = new Date(iso)
+  const now = new Date()
+  const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  if (d.toDateString() === now.toDateString()) return `Today · ${time}`
+  const yest = new Date(now)
+  yest.setDate(now.getDate() - 1)
+  if (d.toDateString() === yest.toDateString()) return `Yesterday · ${time}`
+  return `${d.toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${time}`
 }
+
 function fmtDuration(ms) {
-  const min = Math.floor(ms / 60000)
-  const sec = Math.round((ms % 60000) / 1000)
-  return `${min}m ${sec}s`
+  const sec = Math.max(1, Math.round((ms || 0) / 1000))
+  if (sec < 60) return `${sec}s`
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return s ? `${m}m ${s}s` : `${m}m`
 }
 </script>
 
 <template>
-  <main class="history">
-    <router-link to="/">← Back</router-link>
-    <h1>Session History</h1>
+  <main class="app-shell">
+    <div class="history">
+      <div class="history__head">
+        <router-link to="/" class="history__back">
+          <AppIcon name="arrow-left" :size="16" /> Back
+        </router-link>
+        <h1 class="history__title">Your reading history</h1>
+        <p class="muted">Every session you've focused through, kept on this device.</p>
+      </div>
 
-    <div class="aggregates">
-      <div><strong>{{ sessions.length }}</strong> sessions</div>
-      <div><strong>{{ totalMinutes }}</strong> min focused</div>
-      <div><strong>{{ avgCompletion }}%</strong> avg completion</div>
+      <div v-if="!sessions.length" class="card empty">
+        <div class="empty__icon"><AppIcon name="book" :size="26" /></div>
+        <div>
+          <p style="color: var(--fg); font-weight: 600; margin-bottom: var(--space-1)">
+            No sessions yet
+          </p>
+          <p>Your first focus session will show up here.</p>
+        </div>
+        <button class="btn btn--primary" @click="router.push({ name: 'home' })">
+          Start reading
+        </button>
+      </div>
+
+      <template v-else>
+        <div class="stats">
+          <div class="card stat">
+            <span class="stat__num">{{ sessions.length }}</span>
+            <span class="stat__label">Sessions</span>
+          </div>
+          <div class="card stat">
+            <span class="stat__num">{{ totalWords.toLocaleString() }}</span>
+            <span class="stat__label">Words read</span>
+          </div>
+          <div class="card stat">
+            <span class="stat__num">{{ avgWpm }}</span>
+            <span class="stat__label">Avg. wpm</span>
+          </div>
+        </div>
+
+        <div class="sessions">
+          <div class="sessions__head">
+            <span>Session</span><span>Words</span><span>Speed</span>
+          </div>
+          <div v-for="s in sessions" :key="s.id" class="session-row">
+            <div>
+              <div class="session-row__date">{{ fmtDate(s.date) }}</div>
+              <div class="session-row__sub">{{ fmtDuration(s.durationMs) }} of focus</div>
+            </div>
+            <div class="session-row__num">{{ (s.wordsRead || 0).toLocaleString() }}</div>
+            <div class="session-row__num">{{ s.wpm }} wpm</div>
+          </div>
+        </div>
+      </template>
     </div>
-
-    <p v-if="!sessions.length">No sessions yet. Start one from the home page.</p>
-    <table v-else>
-      <thead>
-        <tr><th>Date</th><th>Words</th><th>Completion</th><th>Time</th><th>WPM</th></tr>
-      </thead>
-      <tbody>
-        <tr v-for="s in sessions" :key="s.id">
-          <td>{{ fmtDate(s.date) }}</td>
-          <td>{{ s.wordsRead }}/{{ s.totalWords }}</td>
-          <td>{{ s.completionPct }}%</td>
-          <td>{{ fmtDuration(s.durationMs) }}</td>
-          <td>{{ s.wpm }}</td>
-        </tr>
-      </tbody>
-    </table>
   </main>
 </template>
-
-<style scoped>
-.history {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-}
-.aggregates {
-  display: flex;
-  gap: 2rem;
-  margin: 1rem 0;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-th, td {
-  text-align: left;
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--bar-bg, #333);
-}
-</style>

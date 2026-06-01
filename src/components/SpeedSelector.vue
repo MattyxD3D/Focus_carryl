@@ -6,7 +6,7 @@ defineProps({
 })
 const emit = defineEmits(['update:wpm'])
 
-const presets = Object.entries(PRESETS) // [['slow',200], ...]
+const presets = Object.entries(PRESETS) // [['slow', 200], ...]
 
 function onCustom(event) {
   const value = Number(event.target.value)
@@ -15,35 +15,27 @@ function onCustom(event) {
 </script>
 
 <template>
-  <div class="speed-selector">
+  <div class="preset-row" role="group" aria-label="Reading pace">
     <button
       v-for="[name, value] in presets"
       :key="name"
+      class="preset"
       :data-preset="name"
-      :class="{ active: wpm === value }"
+      :aria-pressed="wpm === value"
       @click="emit('update:wpm', value)"
     >
-      {{ name }} ({{ value }})
+      {{ name }} · {{ value }}
     </button>
-    <label class="custom">
+    <label class="preset-custom">
       Custom
-      <input type="number" min="50" step="10" :value="wpm" @input="onCustom" />
-      WPM
+      <input
+        type="number"
+        min="50"
+        step="10"
+        :value="wpm"
+        aria-label="Custom words per minute"
+        @input="onCustom"
+      />
     </label>
   </div>
 </template>
-
-<style scoped>
-.speed-selector {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-button.active {
-  outline: 2px solid #ff5a5f;
-}
-.custom input {
-  width: 5rem;
-}
-</style>
